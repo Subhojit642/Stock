@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Branded Item Count Tracker</title>
+  <style>
+    :root {
+      --bg: #e9ecef;
+      --card: #ffffff;
+      --brand-silver: #dcdcdc;
+      --accent: #007bff;
+    }
+
+    body {
+      font-family: Arial, sans-serif;
+      background: var(--bg);
+      margin: 0;
+      text-transform: capitalize;
+    }
+body::selection{
+selection:none;
+}
+    .menu-container {
+      display: flex;
+      height: 56px;
+      width: 100%;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0 12px;
+      background: var(--card);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.08);
+    }
+
+    .menu-left { display:flex; align-items:center; gap:10px; }
+    h2 {
+      margin: 0;
+      font-size: 1.25rem;
+      color: #343a40;
+    }
+
+    .menu-button {
+      background: none;
+      border: none;
+      font-size: 22px;
+      cursor: pointer;
+      margin-right:20px;
+    }
+
+    .dropdown {
+      position: absolute;
+      top: 56px;
+      right: 12px;
+      background: white;
+      border: 1px solid #ccc;
+      border-radius: 8px;
+      box-shadow: 0 6px 14px rgba(0,0,0,0.12);
+      display: none;
+      flex-direction: column;
+      min-width: 200px;
+      z-index: 999;
+    }
+
+    .dropdown button {
+      padding: 10px 12px;
+      border: none;
+      background: none;
+      text-align: left;
+      cursor: pointer;
+      font-size: 0.98rem;
+      color: var(--accent);
+      transition: background-color 0.15s;
+    }
+
+    .dropdown button:hover { background:#f6f6f6; }
+    .dropdown button.clear-all { color:#dc3545; }
+
+    /* Container holds brand sections vertically */
+    .brands-container {
+      max-width: 900px;
+      margin: 18px auto;
+      display: flex;
+      flex-direction: column; /* stacked vertically */
+      gap: 18px;
+      padding: 12px;
+    }
+
+    /* Brand Card */
+    .brand-card {
+      background: var(--brand-silver);
+      padding: 14px;
+      border-radius: 12px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.06);
+    }
+
+    .brand-header {
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      gap:10px;
+      margin-bottom: 10px;
+    }
+
+    .brand-title {
+      font-weight:700;
+      font-size:1.5rem;
+      color:#222;
+      margin:0;
+      text-transform: capitalize;
+    }
+
+    .brand-controls {
+      display:flex;
+      gap:8px;
+      align-items:center;
+    }
+
+    .btn {
+      background-color: var(--accent);
+      color: white;
+      border: none;
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 0.95rem;
+      cursor: pointer;
+    }
+    .btn:hover { filter:brightness(.94); }
+
+    .danger {
+      background: #dc3545;
+      padding: 6px 8px;
+      border-radius: 8px;
+    }
+
+    /* Items grid inside brand */
+    .items-list {
+      display:flex;
+      flex-wrap:wrap;
+      gap:12px;
+    }
+
+    .item-card {
+      position: relative;
+      background: #fff;
+      padding: 12px;
+      border-radius: 10px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.06);
+      text-align:center;
+      min-width:160px;
+      flex: 1 1 180px;
+    }
+
+    .item-title { font-weight:600; margin-bottom:8px; color:#333; }
+    .count-controls { display:flex; align-items:center; justify-content:center; gap:8px; }
+    .count { min-width:34px; text-align:center; font-size:1.05rem; color:#333; }
+
+    .delete-item {
+      position:absolute;
+      top:8px;
+      right:8px;
+      background:none;
+      border:none;
+      font-size:16px;
+      color:#888;
+      cursor:pointer;
+    }
+    .delete-item:hover { color:#c82333; }
+
+    /* Mobile */
+    @media (max-width:600px) {
+      .items-list { gap:10px; }
+      .item-card { flex:1 1 100%; min-width: auto; }
+      .menu-container { padding: 0 8px; }
+    }
+
+    /* Print styles: hide app UI and show printTable */
+    @media print {
+      body { background:white; }
+      .menu-container, .brands-container { display: none; }
+      #printTable { display:block !important; padding:0; margin:0; }
+      #printTable h2 { text-align:center; margin-top:0; }
+      .print-brand { margin-bottom: 12px; }
+      .print-brand-name { font-weight:700; margin-bottom:6px; }
+      .print-item-row { display:flex; justify-content:space-between; padding:4px 0; }
+      table, th, td { border: 1px solid #000; border-collapse: collapse; }
+    }
+    /* Printable table style */
+    .print-brand {
+    margin-bottom: 24px;
+    border: 1px solid #ccc;
+    border-radius: 8px;
+    overflow: hidden;
+    }
+    
+    .print-brand-name {
+    background:gray;
+    color: white;
+    padding: 8px 12px;
+    font-weight: 700;
+    font-size: 1.1rem;
+    text-align:center;
+    }
+    
+    .print-table {
+    width: 100%;
+    border-collapse: collapse;
+    background: #f8f9fa;
+    }
+    
+    .print-table th {
+    background-color: #007bff;
+    color: white;
+    text-align: left;
+    padding: 8px;
+    font-weight: 600;
+    border: 1px solid #ddd;
+    }
+    
+    .print-table td {
+    padding: 8px;
+    border: 1px solid #ddd;
+    }
+    
+    .print-table tr:nth-child(even) {
+    background-color: #f1f3f5;
+    }
+
+    /* Hidden print container by default */
+    #printTable { display:none; max-width:900px; margin:18px auto; background:white; padding:18px; border-radius:6px; box-shadow: 0 2px 6px rgba(0,0,0,0.06); }
+    #printTable .date { text-align:center; color:#555; font-size:0.95rem; margin-bottom:6px; }
+  </style>
+</head>
+<body>
+
+  <!-- Menu -->
+  <div class="menu-container">
+    <div class="menu-left">
+      <h2>ITEM COUNT</h2>
+    </div>
+
+    <div>
+      <button class="menu-button" onclick="toggleDropdown()">⋮</button>
+      <div class="dropdown" id="menuDropdown">
+        <button onclick="promptNewBrand()">➕ Add Brand</button>
+        <button onclick="printTable()">📥 Download/Print PDF</button>
+        <button class="clear-all" onclick="clearAllBrands()">❌ Clear All</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Brands container (vertical stack) -->
+  <div class="brands-container" id="brandsContainer"></div>
+
+  <!-- Print table -->
+  <div id="printTable">
+    <h2>Item Count List</h2>
+    <p class="date">Date: <span id="printDate"></span></p>
+    <div id="printBody"></div>
+  </div>
+
+  <script>
+   const storageKey = 'customItemList_v2';
+   let state = {}; // { brandName: { itemName: count, ... }, ... }
+   
+   // Helper: safe ID from string
+   function safeId(s) {
+   return encodeURIComponent(s).replace(/%/g, '');
+   }
+   
+   // Load & Save
+   function loadState() {
+   const raw = localStorage.getItem(storageKey);
+   if (raw) {
+   try {
+   state = JSON.parse(raw);
+   } catch (e) {
+   console.error('Failed to parse saved state, resetting.', e);
+   state = {};
+   }
+   } else {
+   state = {};
+   }
+   }
+   
+   function saveState() {
+   localStorage.setItem(storageKey, JSON.stringify(state));
+   }
+   
+   // Update item count
+   function updateCount(brand, item, delta) {
+   if (!state[brand] || typeof state[brand][item] !== 'number') return;
+   state[brand][item] += delta;
+   if (state[brand][item] < 0) state[brand][item] = 0;
+   const el = document.getElementById(`count-${safeId(brand)}-${safeId(item)}`);
+   if (el) el.textContent = state[brand][item];
+   saveState();
+   }
+   
+   // Create item card inside brand DOM
+   function createItemCard(brand, itemName) {
+   const container = document.createElement('div');
+   container.className = 'item-card';
+   
+   const delBtn = document.createElement('button');
+   delBtn.className = 'delete-item';
+   delBtn.textContent = '✖';
+   delBtn.title = 'Delete item';
+   delBtn.onclick = () => {
+   if (!confirm(`Delete "${itemName}" from ${brand}?`)) return;
+   delete state[brand][itemName];
+   saveState();
+   renderBrands();
+   };
+   
+   const title = document.createElement('div');
+   title.className = 'item-title';
+   title.textContent = itemName;
+   
+   const controls = document.createElement('div');
+   controls.className = 'count-controls';
+   
+   const minus = document.createElement('button');
+   minus.className = 'btn';
+   minus.textContent = '-';
+   minus.onclick = () => updateCount(brand, itemName, -1);
+   
+   const count = document.createElement('span');
+   count.className = 'count';
+   count.id = `count-${safeId(brand)}-${safeId(itemName)}`;
+   count.textContent = state[brand][itemName] || 0;
+   
+   const plus = document.createElement('button');
+   plus.className = 'btn';
+   plus.textContent = '+';
+   plus.onclick = () => updateCount(brand, itemName, 1);
+   
+   controls.appendChild(minus);
+   controls.appendChild(count);
+   controls.appendChild(plus);
+   
+   container.appendChild(delBtn);
+   container.appendChild(title);
+   container.appendChild(controls);
+   
+   return container;
+   }
+   
+   // Create brand card DOM
+   function createBrandCard(brandName) {
+   const card = document.createElement('div');
+   card.className = 'brand-card';
+   
+   // header
+   const header = document.createElement('div');
+   header.className = 'brand-header';
+   
+   const title = document.createElement('h3');
+   title.className = 'brand-title';
+   title.textContent = brandName;
+   
+   const controls = document.createElement('div');
+   controls.className = 'brand-controls';
+   
+   const addItemBtn = document.createElement('button');
+   addItemBtn.className = 'btn';
+   addItemBtn.textContent = '➕ Add Item';
+   addItemBtn.onclick = () => promptAddItem(brandName);
+   
+   const deleteBrandBtn = document.createElement('button');
+   deleteBrandBtn.className = 'danger';
+   deleteBrandBtn.textContent = '🗑️';
+   deleteBrandBtn.title = 'Delete Brand';
+   deleteBrandBtn.onclick = () => {
+   if (!confirm(`Delete brand "${brandName}" and all its items?`)) return;
+   delete state[brandName];
+   saveState();
+   renderBrands();
+   };
+   
+   controls.appendChild(addItemBtn);
+   controls.appendChild(deleteBrandBtn);
+   
+   header.appendChild(title);
+   header.appendChild(controls);
+   
+   // items area
+   const itemsDiv = document.createElement('div');
+   itemsDiv.className = 'items-list';
+   
+   const brandItems = state[brandName] || {};
+   for (const item in brandItems) {
+   itemsDiv.appendChild(createItemCard(brandName, item));
+   }
+   
+   card.appendChild(header);
+   card.appendChild(itemsDiv);
+   return card;
+   }
+   
+   // Render all brands stacked
+   function renderBrands() {
+   const container = document.getElementById('brandsContainer');
+   container.innerHTML = '';
+   const brandNames = Object.keys(state);
+   if (brandNames.length === 0) {
+   const p = document.createElement('p');
+   p.style.textAlign = 'center';
+   p.style.color = '#555';
+   p.textContent = 'No brands yet. Use the menu to add one.';
+   container.appendChild(p);
+   return;
+   }
+   for (const b of brandNames) {
+   container.appendChild(createBrandCard(b));
+   }
+   }
+   
+   // Prompts
+   function promptNewBrand() {
+   const raw = prompt('Enter new brand name:');
+   if (raw === null) return;
+   const brandName = raw.trim();
+   if (!brandName) return;
+   if (state[brandName] !== undefined) {
+   alert('Brand already exists.');
+   return;
+   }
+   state[brandName] = {};
+   saveState();
+   renderBrands();
+   toggleDropdown(false);
+   }
+   
+   function promptAddItem(brand) {
+   const raw = prompt(`Enter item name for "${brand}":`);
+   if (raw === null) return;
+   const item = raw.trim();
+   if (!item) return;
+   if (!state[brand]) state[brand] = {};
+   if (state[brand][item] !== undefined) {
+   alert('Item already exists in this brand.');
+   return;
+   }
+   state[brand][item] = 1;
+   saveState();
+   renderBrands();
+   }
+   
+   // Clear all brands
+   function clearAllBrands() {
+   if (!confirm('Are you sure you want to clear all brands and items?')) return;
+   state = {};
+   saveState();
+   renderBrands();
+   toggleDropdown(false);
+   }
+   
+   // 🔹 Updated print / download function with colored tables
+   function printTable() {
+   const printBody = document.getElementById('printBody');
+   printBody.innerHTML = '';
+   
+   const brands = Object.keys(state);
+   const dateStr = new Date().toLocaleString();
+   document.getElementById('printDate').textContent = dateStr;
+   
+   if (brands.length === 0) {
+   printBody.innerHTML = '<p style="text-align:center;color:#666">No brands or items to print.</p>';
+   } else {
+   for (const b of brands) {
+   const brandDiv = document.createElement('div');
+   brandDiv.className = 'print-brand';
+   
+   // Brand name header
+   const nameEl = document.createElement('div');
+   nameEl.className = 'print-brand-name';
+   nameEl.textContent = b;
+   brandDiv.appendChild(nameEl);
+   
+   // Table
+   const table = document.createElement('table');
+   table.className = 'print-table';
+   
+   const thead = document.createElement('thead');
+   const headerRow = document.createElement('tr');
+   headerRow.innerHTML = `<th style="width:70%">Item Name</th><th style="width:30%">Qty</th>`;
+   thead.appendChild(headerRow);
+   table.appendChild(thead);
+   
+   const tbody = document.createElement('tbody');
+   const items = state[b];
+   const keys = Object.keys(items);
+   
+   if (keys.length === 0) {
+   const tr = document.createElement('tr');
+   const td = document.createElement('td');
+   td.colSpan = 2;
+   td.textContent = 'No items';
+   td.style.textAlign = 'center';
+   tr.appendChild(td);
+   tbody.appendChild(tr);
+   } else {
+   for (const it of keys) {
+   const tr = document.createElement('tr');
+   const tdName = document.createElement('td');
+   const tdQty = document.createElement('td');
+   tdName.textContent = it;
+   tdQty.textContent = items[it];
+   tr.appendChild(tdName);
+   tr.appendChild(tdQty);
+   tbody.appendChild(tr);
+   }
+   }
+   
+   table.appendChild(tbody);
+   brandDiv.appendChild(table);
+   printBody.appendChild(brandDiv);
+   }
+   }
+   
+   // show print box then print
+   const printDiv = document.getElementById('printTable');
+   printDiv.style.display = 'block';
+   window.print();
+   printDiv.style.display = 'none';
+   toggleDropdown(false);
+   }
+   
+   // Dropdown toggle
+   function toggleDropdown(forceClose = null) {
+   const dd = document.getElementById('menuDropdown');
+   if (forceClose === false) {
+   dd.style.display = 'none';
+   } else {
+   dd.style.display =
+   dd.style.display === 'flex' || dd.style.display === 'block'
+   ? 'none'
+   : 'flex';
+   }
+   }
+   
+   // Close dropdown on click outside
+   window.addEventListener('click', function (e) {
+   if (!e.target.closest('.menu-container')) {
+   toggleDropdown(false);
+   }
+   });
+   
+   // init
+   loadState();
+   renderBrands();
+   </script>
+</body>
+</html>
